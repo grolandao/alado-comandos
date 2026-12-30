@@ -1,0 +1,19 @@
+alado-comandos 1.0.0, para o servidor dedicado de Palworld 1.1.1 no Linux.
+Precisa do alado-ue4ss e do alado-core: https://github.com/grolandao/alado-core
+
+INSTALAR
+  1. Pare o servidor.
+  2. Copie esta pasta AladoComandos inteira para Pal/Binaries/Linux/ue4ss/Mods/ (ao lado da AladoCore)
+  3. Em AladoCore/modulos.json, ponha o nome na lista:  "modulos": [ "AladoComandos" ]
+  4. Ligue o servidor. O UE4SS.log mostra: [alado] comandos: 8 comandos prontos
+
+SER ADMIN
+  Digite !uid no jogo, ponha o seu uid em "grupos", "admin", no config.json desta pasta, e reinicie.
+
+CRIAR COMANDOS
+  Tudo no config.json desta pasta. Os exemplos !discord, !regras e !diario já estão lá: tire o // da frente.
+
+ATUALIZAR
+  Copie a pasta nova por cima, menos o config.json, que é seu.
+
+Documentação, exemplos e código: https://github.com/grolandao/alado-comandos

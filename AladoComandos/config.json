@@ -1,0 +1,56 @@
+// alado-comandos. Lido quando o servidor liga; aceita comentários. Tudo explicado em
+// https://github.com/grolandao/alado-comandos/blob/main/docs/configuracao.md
+{
+  "prefixo": "!",
+
+  // Quem está em cada grupo, pelo uid. Para saber o seu: digite !uid no jogo.
+  // "admin" usa todos os comandos e não espera. Crie os grupos que quiser: "vip", "moderador"...
+  "grupos": {
+    "admin": []
+  },
+
+  "intervalo_ms": 1000,       // descanso entre dois comandos da mesma pessoa
+  "desconhecido": "avisar",   // "avisar" diz que o comando não existe; "deixar" manda a mensagem para o chat
+  "registro": true,           // gravar cada uso em AladoCore/logs/registros/
+
+  "comandos": {
+    // Exemplos para copiar: tire o // da frente e mude os textos
+    // "discord": { "ajuda": "o convite do nosso Discord", "resposta": "discord.gg/seu-convite" },
+    // "regras":  { "ajuda": "as regras do servidor", "janela": { "titulo": "Regras", "texto": "1. Respeite todos.\n2. Sem trapaça." } },
+    // "diario":  { "ajuda": "itens de graça, uma vez por dia", "quem": "todos", "espera_s": 86400, "resposta": "Itens entregues!",
+    //              "acoes": [ { "acao": "item.dar", "dados": { "item": "PalSphere", "quantidade": 10 } },
+    //                         { "acao": "item.dar", "dados": { "item": "Baked_Berries", "quantidade": 20 } } ] },
+
+    "ajuda":     { "apelidos": ["comandos"] },
+    "online":    { "ajuda": "quem está no servidor", "quem": "todos", "acao": "jogador.listar", "resposta": "{resposta} no servidor: {resposta[].nome}" },
+    "hora":      { "ajuda": "que horas são no jogo", "quem": "todos", "acao": "mundo.horario", "resposta": "Dia {resposta.dia}, {resposta.hora} h" },
+
+    "dar":       { "ajuda": "dá um item a um jogador", "quem": "admin", "parametros": ["jogador:jogador", "item", "quantidade:inteiro=1"],
+                   "acao": "item.dar", "resposta": "{resposta.entregue} {item} para {jogador.nome}" },
+    "ir":        { "ajuda": "teleporta você até um jogador", "quem": "admin", "parametros": ["jogador:jogador"],
+                   "acao": "jogador.teleportar", "dados": { "jogador": "{eu}", "ate": "{jogador}" } },
+    "trazer":    { "ajuda": "teleporta um jogador até você", "quem": "admin", "parametros": ["jogador:jogador"],
+                   "acao": "jogador.teleportar", "dados": { "jogador": "{jogador}", "ate": "{eu}" } },
+    "anunciar":  { "ajuda": "mensagem na tela de todos", "quem": "admin", "parametros": ["texto..."],
+                   "acao": "mensagem.anunciar" }
+  },
+
+  // O que o módulo diz. Mude à vontade; "" = não dizer nada
+  "textos": {
+    "certo": "Feito.",
+    "falhou": "Não deu: {motivo}.",
+    "defeito": "Este comando está com problema. Avise a administração.",
+    "desconhecido": "Esse comando não existe. Veja {prefixo}ajuda",
+    "sem_permissao": "Você não pode usar este comando.",
+    "espere": "Espere {tempo} para usar {prefixo}{comando} de novo.",
+    "devagar": "Devagar: um comando de cada vez.",
+    "uso": "Use: {uso}",
+    "numero": "{parametro} tem de ser um número. Use: {uso}",
+    "ninguem": "Não achei esse jogador no servidor.",
+    "varios": "Mais de um jogador: {nomes}. Escreva o nome inteiro.",
+    "uid": "Seu uid: {uid}",
+    "ajuda_titulo": "Comandos",
+    "ajuda_rodape": "Página {pagina} de {paginas}. Mais: {prefixo}ajuda {proxima}",
+    "ajuda_detalhe": "Sobre um comando: {prefixo}ajuda nome"
+  }
+}
