@@ -28,14 +28,17 @@ events: [comandos.usado]
 6. A cooldown is consumed when at least one action succeeded, even if a later one failed.
 7. Command actions run on the next tick (`depois(1, ...)`), never inside the chat hook.
 8. `config.json` must stay in sync with `TEXTOS` in `main.cpp`; `testes/modulo.cpp` checks part of it.
-9. Do not test on a live server. No IPs, passwords, tokens or player uids in the repository. No AI attribution anywhere. Commit/push only
+9. Durations in `config.json` are only `30s`, `10min`, `24h`, `7d`, `1d 12h` (units `s min h d`, largest first) or `sempre`; `tempo_certo` turns
+   any other spelling into the value shown in the error. `espera_s` (seconds, 1.0.0) must keep working: with a warning in `config.json`,
+   silently in `comandos.criar`. `espera` wins over `espera_s`. `comandos.listar` keeps returning `espera_s`.
+10. Do not test on a live server. No IPs, passwords, tokens or player uids in the repository. No AI attribution anywhere. Commit/push only
    when asked. Say what was not tested with a connected player.
 
 ## 2. MAP
 
 | Path | Contents |
 |---|---|
-| `AladoComandos/src/texto.*` | accent/case folding, quoted word split, human-readable durations |
+| `AladoComandos/src/texto.*` | accent/case folding, quoted word split, human-readable durations, the duration format of the files |
 | `AladoComandos/src/comando.*` | command definition from JSON, parameter specs, argument parsing, `{placeholders}`. No core, no game |
 | `AladoComandos/src/esperas.*` | cooldowns and their file |
 | `AladoComandos/src/main.cpp` | wiring: config, registry, permissions, chat hook, execution, help window |

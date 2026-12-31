@@ -47,6 +47,10 @@ Um mod Lua não cria ação: ele cria o comando **sem** `acao` e faz o trabalho 
 O comando não sai pela API porque ele roda qualquer ação do servidor, mesmo as que aquele usuário da API não pode chamar. Pelo mesmo
 motivo, se você limita as ações do Lua em `lua.permissoes`, no core, deixe `comandos.criar` de fora.
 
+A espera é um texto, como no `config.json`: `{"espera", "30s"}` em C++, `espera = "30s"` em Lua. Ela existe desde a 1.1.0. `espera_s`, em
+segundos, continua valendo, sem aviso: use-a se o seu módulo também precisa funcionar com o alado-comandos 1.0.0, que recusa `espera`. Se
+vierem as duas, vale `espera`. Em `comandos.listar`, a espera sai sempre em segundos, em `espera_s`.
+
 ## Evento `comandos.usado`
 
 Depois de cada comando que passou pela permissão, pela espera e pelos parâmetros, menos `!ajuda` e `!uid`:

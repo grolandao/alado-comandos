@@ -24,4 +24,12 @@ namespace comandos
     std::vector<std::string> lista(const std::string& s); // "vip, admin" -> [vip] [admin]
 
     std::string tempo(int64_t segundos); // 45 s, 3 min, 2 h 10 min, 1 dia
+
+    // --- O tempo nos arquivos: número colado na unidade, da maior para a menor ("30s", "24h", "7d", "1d 12h"), ou "sempre" ---
+
+    constexpr int64_t TEMPO_MAX = 366 * 86400;
+    bool ler_tempo(const std::string& s, int64_t& segundos); // false = outra grafia, ou passa de TEMPO_MAX
+    std::string tempo_escrito(int64_t segundos);             // 129600 -> "1d 12h"; 0 -> "sempre"
+    // Como se escreve: "7 dias" -> "7d". Vazio = não entendi
+    std::string tempo_certo(const std::string& escrito);
 }

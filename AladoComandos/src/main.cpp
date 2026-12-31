@@ -73,6 +73,7 @@ struct Comandos : alado::Modulo
             "acoes":{"tipo":"lista"},
             "resposta":{"tipo":"texto"},
             "janela":{"tipo":"objeto"},
+            "espera":{"tipo":"texto"},
             "espera_s":{"tipo":"inteiro","min":0},
             "escondido":{"tipo":"booleano"}}})", [this](const Json& d) { return criar(d); });
         acao("comandos.listar", R"({"descricao":"os comandos do servidor: nome, uso, ajuda, apelidos, quem pode e a espera","leitura":true})", [this](const Json&) {
@@ -125,12 +126,12 @@ struct Comandos : alado::Modulo
                 if (nome.empty() || !j.is_object()) { aviso("config.json: comando \"" + n + "\" de fora: use letras, números, _ e - no nome, e { } no valor"); continue; }
                 if (!define(j)) { ajustes[nome] = j; continue; }
                 Comando c;
+                c.da_config = true;
                 std::vector<std::string> avisos;
                 const std::string e = ler(nome, j, c, avisos);
-                for (const auto& a : avisos) aviso(prefixo + nome + ": " + a);
-                if (!e.empty()) { erro(prefixo + nome + " ficou de fora: " + e); continue; }
+                for (const auto& a : avisos) aviso("config.json: " + prefixo + nome + ": " + a);
+                if (!e.empty()) { erro("config.json: " + prefixo + nome + " ficou de fora: " + e); continue; }
                 if (!j.contains("quem") && !c.passos.empty()) aviso(prefixo + nome + ": sem \"quem\"; fica só para admin");
-                c.da_config = true;
                 por(std::move(c));
             }
         interno("ajuda", "a lista de comandos", "comando...=");
@@ -174,8 +175,8 @@ struct Comandos : alado::Modulo
         {
             std::vector<std::string> avisos;
             const std::string e = ajustar(c, a->second, avisos);
-            for (const auto& x : avisos) aviso(prefixo + nome + ": " + x);
-            if (!e.empty()) aviso(prefixo + nome + ": " + e);
+            for (const auto& x : avisos) aviso("config.json: " + prefixo + nome + ": " + x);
+            if (!e.empty()) aviso("config.json: " + prefixo + nome + ": " + e);
         }
         for (auto& q : c.quem)
         {
@@ -408,4 +409,4 @@ struct Comandos : alado::Modulo
     }
 };
 
-ALADO_MODULO(Comandos, "comandos", "1.0.0", "", "")
+ALADO_MODULO(Comandos, "comandos", "1.1.0", "", "")

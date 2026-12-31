@@ -42,7 +42,7 @@ namespace comandos
         bool escondido = false; // fora do !ajuda
         bool ativo = true;
         bool interno = false;     // !ajuda e !uid
-        bool da_config = false;
+        bool da_config = false;   // marcado antes de ler: só o arquivo do dono recebe aviso de chave antiga
         Json definicao;           // como veio, para reconhecer o mesmo pedido repetido
     };
 
@@ -54,7 +54,7 @@ namespace comandos
     bool define(const Json& j);
     // Cria pelo JSON. Vazio = certo, senão o motivo. Opção desconhecida vira aviso
     std::string ler(const std::string& nome, const Json& j, Comando& c, std::vector<std::string>& avisos);
-    // Só ajuda, apelidos, quem, espera_s, escondido e ativo
+    // Só ajuda, apelidos, quem, espera, escondido e ativo. O que vem antes de um erro na espera fica valendo
     std::string ajustar(Comando& c, const Json& j, std::vector<std::string>& avisos);
 
     std::string uso(const Comando& c, const std::string& prefixo); // !dar <jogador> <item> [quantidade]

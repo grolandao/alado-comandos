@@ -11,8 +11,6 @@ namespace comandos
 {
     namespace
     {
-        constexpr int64_t ESPERA_MAX = 366 * 86400;
-
         bool identificador(const std::string& s) // nome de parâmetro
         {
             return !s.empty() && s.size() <= 32 && s[0] >= 'a' && s[0] <= 'z' &&
@@ -85,19 +83,41 @@ namespace comandos
             return true;
         }
 
-        std::string comuns(Comando& c, const Json& j, std::vector<std::string>& avisos)
+        // "espera": "24h". A "espera_s": 86400, da 1.0.0, continua valendo; no arquivo do dono, com aviso
+        std::string ler_espera(Comando& c, const Json& j, bool no_arquivo, std::vector<std::string>& avisos)
+        {
+            if (j.contains("espera"))
+            {
+                const Json& e = j["espera"];
+                int64_t s = 0;
+                if (!e.is_string() || !ler_tempo(e, s))
+                {
+                    const std::string t = e.is_string() ? aparar(e) : e.is_number_integer() ? e.dump() : "", como = "\"espera\": " + e.dump();
+                    if (!t.empty() && t.size() < 9 && t.find_first_not_of("0123456789") == std::string::npos && std::stoll(t) <= TEMPO_MAX)
+                        return como + " está sem a unidade; em segundos, se escreve \"" + tempo_escrito(std::stoll(t)) + "\"";
+                    const std::string certo = tempo_certo(t);
+                    return como + (certo.empty() ? " não serve; use \"30s\", \"10min\", \"24h\", \"7d\", \"1d 12h\" (até \"366d\") ou \"sempre\"" : " se escreve \"" + certo + "\"");
+                }
+                if (j.contains("espera_s")) avisos.push_back("\"espera\" e \"espera_s\" juntas: vale \"espera\": " + e.dump() + "; apague a \"espera_s\"");
+                c.espera_s = s;
+            }
+            else if (j.contains("espera_s"))
+            {
+                const Json& e = j["espera_s"];
+                if (!e.is_number_integer() || e < 0 || e > TEMPO_MAX) return "espera_s é um número de segundos, de 0 a " + std::to_string(TEMPO_MAX) + ". Prefira a chave nova, por exemplo \"espera\": \"24h\"";
+                c.espera_s = e;
+                if (no_arquivo) avisos.push_back("\"espera_s\": " + e.dump() + " ainda vale, mas agora se escreve \"espera\": \"" + tempo_escrito(c.espera_s) + "\"");
+            }
+            return {};
+        }
+
+        std::string comuns(Comando& c, const Json& j, bool no_arquivo, std::vector<std::string>& avisos)
         {
             const auto falta = [&](const char* k, bool serve, const char* o_que) { return j.contains(k) && !serve ? std::string(k) + " tem de ser " + o_que : std::string(); };
             for (const std::string& e : {falta("ajuda", j.contains("ajuda") && j["ajuda"].is_string(), "um texto"),
                                          falta("escondido", j.contains("escondido") && j["escondido"].is_boolean(), "true ou false"),
                                          falta("ativo", j.contains("ativo") && j["ativo"].is_boolean(), "true ou false")})
                 if (!e.empty()) return e;
-            if (j.contains("espera_s"))
-            {
-                const Json& e = j["espera_s"];
-                if (!e.is_number_integer() || e < 0 || e > ESPERA_MAX) return "espera_s é um número de segundos, de 0 a " + std::to_string(ESPERA_MAX);
-                c.espera_s = e;
-            }
             if (j.contains("quem"))
             {
                 if (!textos(j["quem"], c.quem) || c.quem.empty()) return "quem é \"todos\", o nome de um grupo ou uma lista";
@@ -115,10 +135,10 @@ namespace comandos
             if (j.contains("ajuda")) c.ajuda = j["ajuda"];
             if (j.contains("escondido")) c.escondido = j["escondido"];
             if (j.contains("ativo")) c.ativo = j["ativo"];
-            return {};
+            return ler_espera(c, j, no_arquivo, avisos); // por último: num ajuste, um erro aqui não pode desfazer o "quem"
         }
 
-        const std::set<std::string> COMUNS = {"ajuda", "apelidos", "quem", "espera_s", "escondido", "ativo"};
+        const std::set<std::string> COMUNS = {"ajuda", "apelidos", "quem", "espera", "espera_s", "escondido", "ativo"};
         const std::set<std::string> DEFINEM = {"acao", "acoes", "resposta", "janela"};
 
         // O caminho dentro da resposta: "pals[].nome" junta com vírgula; uma lista sozinha vale quantos itens tem
@@ -232,7 +252,7 @@ namespace comandos
     {
         for (const auto& [k, v] : j.items())
             if (!COMUNS.count(k)) avisos.push_back("opção \"" + k + "\" não existe aqui; ignorei");
-        return comuns(c, j, avisos);
+        return comuns(c, j, true, avisos);
     }
 
     std::string ler(const std::string& nome, const Json& j, Comando& c, std::vector<std::string>& avisos)
@@ -307,7 +327,7 @@ namespace comandos
                 if (const std::string e = conferir(t, c, houve); !e.empty()) return "janela: " + e;
         }
         c.quem = {houve ? "admin" : "todos"}; // esquecer "quem" num comando que faz algo não pode abrir para todos
-        return comuns(c, j, avisos);
+        return comuns(c, j, c.da_config, avisos);
     }
 
     std::string uso(const Comando& c, const std::string& prefixo)

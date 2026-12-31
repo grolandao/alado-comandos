@@ -34,7 +34,7 @@ O nome usa letras, números, `_` e `-`, e começa com letra. O jogador pode digi
 | `acoes` | várias, em ordem: `[ { "acao": "...", "dados": { } }, ... ]`. Se uma falha, as seguintes não rodam |
 | `parametros` | o que o jogador digita depois do nome |
 | `quem` | `"todos"`, um grupo, um uid ou uma lista: `["vip", "moderador"]` |
-| `espera_s` | segundos até o mesmo jogador poder usar de novo (3600 = 1 hora, 86400 = 1 dia) |
+| `espera` | quanto o mesmo jogador espera para usar de novo: `"30s"`, `"24h"`, `"7d"` ([como escrever](#a-espera)) |
 | `apelidos` | outros nomes: `["cmds", "help"]` |
 | `ajuda` | o texto na lista do `!ajuda` |
 | `escondido` | `true` = funciona, mas não aparece no `!ajuda` |
@@ -42,7 +42,24 @@ O nome usa letras, números, `_` e `-`, e começa com letra. O jogador pode digi
 
 **Quem pode, se você não disser:** comando só de texto é de todos; comando com ação é **só de admin**.
 
-**A espera** só conta quando alguma ação deu certo. Inventário cheio logo no primeiro item não gasta o `!diario`; se uma parte já foi
+### A espera
+
+O número colado na unidade, sempre entre aspas:
+
+| Escreva | Quer dizer |
+|---|---|
+| `"30s"`, `"10min"`, `"24h"`, `"7d"` | segundos, minutos, horas e dias. Só estas quatro unidades |
+| `"1d 12h"`, `"1h 30min"` | juntando, da maior para a menor, com um espaço |
+| `"30d"` | um mês. O máximo é `"366d"` |
+| `"sempre"` | sem espera, que é o padrão. Serve também para tirar a espera do comando de outro módulo |
+
+Outra grafia é erro: o comando fica de fora, e o log mostra o valor pronto para copiar:
+`config.json: !diario ficou de fora: "espera": "7 dias" se escreve "7d"`.
+
+**Vindo da 1.0.0:** `"espera_s"`, em segundos, continua valendo, e o log mostra como fica no formato novo:
+`config.json: !diario: "espera_s": 86400 ainda vale, mas agora se escreve "espera": "1d"`. Com as duas no mesmo comando, vale `"espera"`.
+
+A espera só conta quando alguma ação deu certo. Inventário cheio logo no primeiro item não gasta o `!diario`; se uma parte já foi
 entregue, gasta. Esperas de 1 minuto ou mais ficam gravadas em `AladoComandos/esperas.json` e continuam depois de reiniciar. Apagar esse
 arquivo, com o servidor parado, zera todas.
 
@@ -99,7 +116,7 @@ sai da tabela `AladoCore/tabelas/itens.json`.
            "acoes": [ { "acao": "mundo.mudar_taxa", "dados": { "taxa": "xp", "multiplicador": 2, "minutos": "{minutos}" } },
                       { "acao": "mensagem.anunciar", "dados": { "texto": "XP em dobro por {minutos} minutos!" } } ] },
 
-"arena": { "ajuda": "vai até a arena", "quem": "todos", "espera_s": 300,
+"arena": { "ajuda": "vai até a arena", "quem": "todos", "espera": "5min",
            "acao": "jogador.teleportar", "dados": { "x": 0, "y": 0, "z": 0 } },
 
 "trocar": { "ajuda": "10 madeiras por 1 esfera", "quem": "todos",
@@ -119,5 +136,7 @@ Uma entrada **sem** `acao`, `acoes`, `resposta` nem `janela` só ajusta um coman
 "ola":   { "ativo": false },
 "ajuda": { "apelidos": ["comandos", "help"] }
 ```
+
+Num ajuste, um erro na `espera` só descarta a espera: o comando continua com a do módulo, e as outras opções valem.
 
 Se você criar no `config.json` um comando com o mesmo nome do de um módulo, vale o seu, e o log avisa.

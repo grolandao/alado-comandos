@@ -52,7 +52,7 @@ No `config.json` há ainda exemplos prontos de `!discord`, `!regras` e `!diario`
 Precisa do **Palworld 1.1.1** com o [alado-ue4ss](https://github.com/grolandao/alado-ue4ss) e o
 [alado-core](https://github.com/grolandao/alado-core), os dois na 1.0.0.
 
-1. Baixe o `AladoComandos-1.0.0.zip` da [página de Releases](https://github.com/grolandao/alado-comandos/releases) e extraia.
+1. Baixe o `AladoComandos-1.1.0.zip` da [página de Releases](https://github.com/grolandao/alado-comandos/releases) e extraia.
 2. Com o servidor **parado**, copie a pasta `AladoComandos` para `Pal/Binaries/Linux/ue4ss/Mods/`, ao lado da `AladoCore`.
 3. Ponha o nome na lista do `AladoCore/modulos.json`:
    ```json
@@ -60,7 +60,8 @@ Precisa do **Palworld 1.1.1** com o [alado-ue4ss](https://github.com/grolandao/a
    ```
 4. Ligue o servidor. O `UE4SS.log` mostra `[alado] comandos: 8 comandos prontos, com o prefixo !`.
 
-Para atualizar, copie a pasta nova por cima, **menos** o `config.json`, que é seu.
+Para atualizar, copie a pasta nova por cima, **menos** o `config.json`, que é seu. Vindo da 1.0.0, ele continua valendo; se tem `espera_s`, o
+log mostra como fica no formato novo (`"espera": "24h"`).
 
 ## Quem é admin
 
@@ -87,7 +88,7 @@ Em `"comandos"`, no `config.json`. Só texto:
 Itens de graça, uma vez por dia:
 
 ```json
-"diario": { "ajuda": "itens de graça, uma vez por dia", "quem": "todos", "espera_s": 86400, "resposta": "Itens entregues!",
+"diario": { "ajuda": "itens de graça, uma vez por dia", "quem": "todos", "espera": "24h", "resposta": "Itens entregues!",
             "acoes": [ { "acao": "item.dar", "dados": { "item": "PalSphere", "quantidade": 10 } },
                        { "acao": "item.dar", "dados": { "item": "Baked_Berries", "quantidade": 20 } } ] }
 ```
@@ -99,6 +100,8 @@ Com parâmetros:
             "acao": "item.dar", "dados": { "jogador": "{jogador}", "item": "PalSphere", "quantidade": "{quantidade}" },
             "resposta": "{quantidade} esferas para {jogador.nome}" }
 ```
+
+A espera é o número colado na unidade: `"30s"`, `"10min"`, `"24h"`, `"7d"`, `"1d 12h"`.
 
 As ações são as [do alado-core](https://github.com/grolandao/alado-core/blob/main/docs/acoes.md) e as dos seus módulos. O passo a passo,
 com todas as opções e mais receitas, está em **[docs/configuracao.md](docs/configuracao.md)**.

@@ -2,6 +2,8 @@
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <regex>
+#include <sstream>
 
 #include "../AladoComandos/src/comando.hpp"
 #include "../AladoComandos/src/esperas.hpp"
@@ -34,7 +36,16 @@ static std::string erro_de(const char* j)
     return e;
 }
 
-int main()
+static std::string conteudo(const std::string& arquivo)
+{
+    std::ifstream f(arquivo);
+    std::stringstream s;
+    s << f.rdbuf();
+    if (s.str().empty()) ++erradas, std::cout << "ERRO: não li " << arquivo << "\n";
+    return s.str();
+}
+
+int main(int, char** v)
 {
     // --- texto ---
     IGUAL(simples("HORÁRIO Ação Cørvø Ñandú çÇ"), std::string("horario acao corvo nandu cc"));
@@ -56,6 +67,29 @@ int main()
     IGUAL(tempo(7800), std::string("2 h 10 min"));
     IGUAL(tempo(86400), std::string("1 dia"));
     IGUAL(tempo(86400 * 2 + 3600), std::string("2 dias 1 h"));
+
+    // --- o tempo nos arquivos ---
+    int64_t s = 0;
+    const auto segundos = [&](const char* t) { return ler_tempo(t, s) ? s : -99; };
+    IGUAL(segundos("30s"), 30);
+    IGUAL(segundos("10min"), 600);
+    IGUAL(segundos("90min"), 5400);
+    IGUAL(segundos("24h"), 86400);
+    IGUAL(segundos("7d"), 604800);
+    IGUAL(segundos("366d"), TEMPO_MAX);
+    IGUAL(segundos("1d 12h"), 129600);
+    IGUAL(segundos("1d 1h 1min 1s"), 90061);
+    IGUAL(segundos("sempre"), 0);
+    for (const char* ruim : {"", " ", "30", "0", "0s", "030s", "-5s", "+5s", "1.5h", "1,5h", "30 s", " 30s", "30s ", "30S", "24H", "1m", "7 dias", "1dia", "12h 1d", "1d  12h", "1d12h", "1h 1h", "1d ", "uma_vez", "uma vez", "nunca", "367d", "9999999999s", "99999999999999999999d", "s", "d"})
+        IGUAL(segundos(ruim), -99);
+    for (const auto& [errado, certo] : std::initializer_list<std::pair<const char*, const char*>>{
+             {"7 dias", "7d"}, {"30 s", "30s"}, {"30S", "30s"}, {"24 horas", "1d"}, {"1 dia e 12 horas", "1d 12h"}, {"12h 1d", "1d 12h"}, {"1d12h", "1d 12h"}, {"90m", "1h 30min"}, {"2 semanas", "14d"}, {"1 mês", "30d"},
+             {"Sempre", "sempre"}, {"sem espera", "sempre"}, {"0s", "sempre"}, {"", ""}, {"30", ""}, {"uma_vez", ""}, {"1.5h", ""}, {"-5s", ""}, {"horas", ""}, {"400 dias", ""}, {"99999999999999999999d", ""}, {"todo dia", ""}})
+    {
+        IGUAL(tempo_certo(errado), std::string(certo));
+        if (*certo) CONFERE(segundos(certo) != -99); // o que ele manda copiar sempre vale
+    }
+    for (const int64_t n : {int64_t(1), int64_t(59), int64_t(61), int64_t(3600), int64_t(86400), int64_t(90061), TEMPO_MAX, int64_t(0)}) IGUAL(segundos(tempo_escrito(n).c_str()), n);
 
     // --- o que é comando ---
     CONFERE(!ler_chat("oi", "!"));
@@ -109,6 +143,88 @@ int main()
     fazer(R"({"resposta":"x","quen":"admin","apelidos":["ok","não serve"]})", nullptr, &avisos);
     IGUAL(avisos.size(), 2u);
     CONFERE(erro_de(R"({"resposta":"um { solto e {isto não} também"})").empty());
+
+    // --- a espera de um comando: a chave nova, a da 1.0.0 e as duas ---
+    const auto le = [&](const char* j, bool no_arquivo) { // erro, ou os segundos e os avisos
+        Comando c;
+        c.da_config = no_arquivo;
+        std::vector<std::string> a;
+        if (const std::string e = ler("x", Json::parse(j), c, a); !e.empty()) return e;
+        std::string r = std::to_string(c.espera_s);
+        for (const auto& t : a) r += "|" + t;
+        return r;
+    };
+    const std::string JUNTAS = "|\"espera\" e \"espera_s\" juntas: vale \"espera\": \"1h\"; apague a \"espera_s\"", SERVEM = " não serve; use \"30s\", \"10min\", \"24h\", \"7d\", \"1d 12h\" (até \"366d\") ou \"sempre\"";
+    for (const bool no_arquivo : {true, false})
+    {
+        IGUAL(le(R"({"resposta":"x"})", no_arquivo), std::string("0"));
+        IGUAL(le(R"({"resposta":"x","espera":"30s"})", no_arquivo), std::string("30"));
+        IGUAL(le(R"({"resposta":"x","espera":"sempre"})", no_arquivo), std::string("0"));
+        IGUAL(le(R"({"resposta":"x","espera":"1h","espera_s":5})", no_arquivo), "3600" + JUNTAS);
+        IGUAL(le(R"({"resposta":"x","espera":"1h","espera_s":"errada"})", no_arquivo), "3600" + JUNTAS);
+        IGUAL(le(R"({"resposta":"x","espera":"7 dias"})", no_arquivo), std::string("\"espera\": \"7 dias\" se escreve \"7d\""));
+        IGUAL(le(R"({"resposta":"x","espera":"7 dias","espera_s":5})", no_arquivo), std::string("\"espera\": \"7 dias\" se escreve \"7d\""));
+        IGUAL(le(R"({"resposta":"x","espera":86400})", no_arquivo), std::string("\"espera\": 86400 está sem a unidade; em segundos, se escreve \"1d\""));
+        IGUAL(le(R"({"resposta":"x","espera":"30"})", no_arquivo), std::string("\"espera\": \"30\" está sem a unidade; em segundos, se escreve \"30s\""));
+        for (const char* ruim : {"\"uma_vez\"", "\"400d\"", "\"\"", "1.5", "-1", "true", "null", "[\"1h\"]", "99999999999"})
+            IGUAL(le((R"({"resposta":"x","espera":)" + std::string(ruim) + "}").c_str(), no_arquivo), "\"espera\": " + std::string(ruim) + SERVEM);
+    }
+    IGUAL(le(R"({"resposta":"x","espera_s":86400})", true), std::string("86400|\"espera_s\": 86400 ainda vale, mas agora se escreve \"espera\": \"1d\""));
+    IGUAL(le(R"({"resposta":"x","espera_s":5400})", true), std::string("5400|\"espera_s\": 5400 ainda vale, mas agora se escreve \"espera\": \"1h 30min\""));
+    IGUAL(le(R"({"resposta":"x","espera_s":0})", true), std::string("0|\"espera_s\": 0 ainda vale, mas agora se escreve \"espera\": \"sempre\""));
+    IGUAL(le(R"({"resposta":"x","espera_s":86400})", false), std::string("86400")); // de outro módulo: sem aviso
+    CONFERE(le(R"({"resposta":"x","espera_s":31622401})", true).find("de 0 a 31622400") != std::string::npos);
+    {
+        Comando de_outro = fazer(R"({"resposta":"x","espera_s":60})");
+        std::vector<std::string> a;
+        CONFERE(!ajustar(de_outro, Json::parse(R"({"quem":"vip","espera":"7 dias"})"), a).empty());
+        CONFERE(de_outro.quem[0] == "vip" && de_outro.espera_s == 60); // a espera errada não abre o comando para todos
+        CONFERE(ajustar(de_outro, Json::parse(R"({"espera":"sempre"})"), a).empty() && a.empty() && de_outro.espera_s == 0);
+        CONFERE(ajustar(de_outro, Json::parse(R"({"espera_s":30})"), a).empty() && a.size() == 1 && de_outro.espera_s == 30);
+    }
+
+    // --- os comandos escritos no config.json (os comentados também), no README, nos guias e nos exemplos ---
+    const std::string repo = v[1];
+    int escritos = 0;
+    const auto conferir_comandos = [&](const std::string& onde, const Json& comandos) {
+        for (const auto& [n, j] : comandos.items())
+        {
+            if (n == "grupos" || n == "comandos" || !j.is_object()) continue;
+            Comando c;
+            c.da_config = true;
+            std::vector<std::string> a;
+            const std::string e = define(j) ? ler(n, j, c, a) : ajustar(c, j, a);
+            if (e.empty() && a.empty()) ++certas, ++escritos;
+            else ++erradas, std::cout << "ERRO: " << onde << ", " << n << ": " << e << (a.empty() ? "" : a[0]) << "\n";
+        }
+    };
+    const std::string fabrica = conteudo(repo + "/AladoComandos/config.json");
+    conferir_comandos("config.json", Json::parse(fabrica, nullptr, true, true)["comandos"]);
+    const Json sem_comentario = Json::parse(std::regex_replace(fabrica, std::regex("\n    // *(?=[\"{])"), "\n"), nullptr, true, true)["comandos"];
+    CONFERE(sem_comentario.contains("discord") && sem_comentario.contains("regras") && sem_comentario["diario"]["espera"] == "24h");
+    conferir_comandos("config.json sem o //", sem_comentario);
+    int blocos = 0;
+    for (const char* arquivo : {"/README.md", "/docs/configuracao.md", "/docs/modulos.md"})
+    {
+        const std::string t = conteudo(repo + arquivo);
+        for (size_t i = 0; (i = t.find("```json\n", i)) != std::string::npos; ++blocos)
+        {
+            const size_t a = i + 8, f = t.find("```", a);
+            const std::string b = aparar(t.substr(a, f - a));
+            const Json j = Json::parse(b[0] == '{' ? b : "{" + b + "}", nullptr, false, true);
+            if (j.is_discarded()) ++erradas, std::cout << "ERRO: " << arquivo << ": JSON errado: " << b << "\n";
+            else conferir_comandos(arquivo, j);
+            i = f + 3;
+        }
+    }
+    IGUAL(blocos, 8);
+    CONFERE(escritos >= 25);
+    for (const char* arquivo : {"/docs/modulos.md", "/exemplos/AladoSaudacao/src/main.cpp", "/exemplos/OlaComando/Scripts/main.lua"})
+    {
+        const std::string t = conteudo(repo + arquivo);
+        std::smatch m;
+        CONFERE(std::regex_search(t, m, std::regex("(\"espera\", |espera = )\"([^\"]+)\"")) && segundos(m[2].str().c_str()) > 0);
+    }
 
     // --- argumentos ---
     const std::vector<Pessoa> gente = {{"A0000000000000000000000000000001", "Asa Branca [ADM]"}, {"A0000000000000000000000000000002", "Cørvø"}, {"A0000000000000000000000000000003", "Corvo Preto"}, {"A0000000000000000000000000000004", "Ana"}, {"A0000000000000000000000000000005", "Ana"}};

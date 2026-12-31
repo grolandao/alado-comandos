@@ -1,5 +1,6 @@
 // Carrega o modulo.so compilado num core de mentira e digita no chat. O registro de ações é o de verdade, do alado-core: os
 // parâmetros são conferidos como no servidor. O jogo em si (dar o item, teleportar) é que é falso.
+#include <chrono>
 #include <cstdarg>
 #include <cstring>
 #include <deque>
@@ -331,6 +332,58 @@ int main(int, char** v)
     IGUAL(digita(ANA, ".saldo"), "Você tem 5 moedas");
     IGUAL(digita(ADM, ".saldo"), "Você tem 5 moedas");
     IGUAL(digita(ADM, ".saldo"), "Você tem 5 moedas");
+
+    // --- 3b. Quem vem da 1.0.0: o mesmo config.json, com "espera_s", e as esperas já gravadas ---
+    CONFERE(no_log("config.json: .kit: \"espera_s\": 3600 ainda vale, mas agora se escreve \"espera\": \"1h\""));
+    CONFERE(no_log("config.json: .quebra: \"espera_s\": 100 ainda vale, mas agora se escreve \"espera\": \"1min 40s\""));
+    const auto agora = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    std::ofstream(PASTA + "/esperas.json") << Json{{ANA + " kit", {agora - 600, 3600}}, {BIA + " kit", {agora - 3700, 3600}}}.dump(0) << "\n"; // como a 1.0.0 grava
+    cfg["intervalo_ms"] = 0, cfg["prefixo"] = "!", cfg["desconhecido"] = "avisar", cfg["textos"].erase("certo");
+    CONFERE(ligar(cfg, so));
+    IGUAL(digita(ANA, "!kit"), "Espere 50 min para usar !kit de novo.");
+    IGUAL(digita(BIA, "!kit"), "Kit entregue!");
+    // Trocou para a chave nova: quem já usou continua contando de quando usou. Um comando errado não leva os admins nem os outros
+    cfg["comandos"]["Kit"].erase("espera_s"), cfg["comandos"]["Kit"]["espera"] = "1h";
+    cfg["comandos"]["quebra"] = {{"resposta", "x"}, {"espera", "7 dias"}};
+    cfg["comandos"]["numero"] = {{"resposta", "x"}, {"espera", 30}};
+    cfg["comandos"]["duas"] = {{"quem", "todos"}, {"acao", "teste.saldo"}, {"espera", "2min"}, {"espera_s", 5}};
+    cfg["comandos"]["loja"] = {{"quem", "vip"}, {"espera", "1 hora"}};
+    cfg["comandos"]["bau"] = {{"espera", "sempre"}};
+    const auto de_modulos = [] {
+        Json r;
+        // Como os módulos já publicados pedem: em segundos, sem aviso
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"antigo","quem":"todos","acao":"teste.saldo","espera_s":30})")) == 200);
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"antigo","quem":"todos","acao":"teste.saldo","espera_s":30})")) == 200);
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"semespera","quem":"todos","acao":"teste.saldo","espera_s":0})")) == 200);
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"novo","quem":"todos","acao":"teste.saldo","espera":"30s"})")) == 200);
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"loja","quem":"todos","acao":"teste.saldo","espera_s":60})")) == 200);
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"bau","quem":"todos","acao":"teste.saldo","espera_s":60})")) == 200);
+        CONFERE(!no_log("antigo: ") && !no_log("semespera: ") && !no_log("novo: ") && !no_log("bau: "));
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"ambas","quem":"todos","acao":"teste.saldo","espera":"1h","espera_s":60})")) == 200 && no_log("!ambas: \"espera\" e \"espera_s\" juntas"));
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"ruim","quem":"todos","acao":"teste.saldo","espera":"30 segundos"})"), &r) == 400 && r["erro"] == "comando_invalido" && r["mensagem"] == "!ruim: \"espera\": \"30 segundos\" se escreve \"30s\"");
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"ruim","acao":"teste.saldo","espera_s":-1})")) == 400);
+        CONFERE(chamar("comandos.criar", Json::parse(R"({"nome":"ruim","acao":"teste.saldo","espera_s":31622401})")) == 400);
+    };
+    CONFERE(ligar(cfg, so, de_modulos));
+    for (const char* t : {"config.json: !quebra ficou de fora: \"espera\": \"7 dias\" se escreve \"7d\"", "config.json: !numero ficou de fora: \"espera\": 30 está sem a unidade; em segundos, se escreve \"30s\"",
+                          "config.json: !duas: \"espera\" e \"espera_s\" juntas: vale \"espera\": \"2min\"", "config.json: !loja: \"espera\": \"1 hora\" se escreve \"1h\""})
+        if (!no_log(t)) ++erradas, std::cout << "ERRO: faltou no log: " << t << "\n"; else ++certas;
+    CONFERE(!no_log("ainda vale") && !no_log("ninguém é admin"));
+    IGUAL(digita(ANA, "!kit"), "Espere 50 min para usar !kit de novo.");
+    IGUAL(digita(ANA, "!quebra"), "Esse comando não existe. Veja !ajuda");
+    IGUAL(digita(ADM, "!perigo"), "Feito.");
+    IGUAL(digita(ANA, "!loja"), "Você não pode usar este comando."); // a espera errada não solta o "quem"
+    for (const char* n : {"antigo", "novo"})
+    {
+        IGUAL(digita(ANA, "!" + std::string(n)), "Você tem 5 moedas");
+        IGUAL(digita(ANA, "!" + std::string(n)), "Espere 30 s para usar !" + std::string(n) + " de novo.");
+    }
+    for (int i = 0; i < 2; ++i) IGUAL(digita(ANA, "!bau"), "Você tem 5 moedas"), IGUAL(digita(ANA, "!semespera"), "Você tem 5 moedas");
+    IGUAL(digita(ANA, "!duas"), "Você tem 5 moedas");
+    IGUAL(digita(ANA, "!duas"), "Espere 2 min para usar !duas de novo.");
+    CONFERE(chamar("comandos.listar", Json::object(), &c) == 200);
+    for (const auto& x : c["dados"]) // a resposta para a API não muda
+        if (x["nome"] == "antigo" || x["nome"] == "novo") CONFERE(x["espera_s"] == 30 && !x.contains("espera"));
 
     // --- 4. Ajuda com muitas páginas ---
     cfg = {{"intervalo_ms", 0}, {"comandos", Json::object()}};

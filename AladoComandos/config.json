@@ -17,7 +17,7 @@
     // Exemplos para copiar: tire o // da frente e mude os textos
     // "discord": { "ajuda": "o convite do nosso Discord", "resposta": "discord.gg/seu-convite" },
     // "regras":  { "ajuda": "as regras do servidor", "janela": { "titulo": "Regras", "texto": "1. Respeite todos.\n2. Sem trapaça." } },
-    // "diario":  { "ajuda": "itens de graça, uma vez por dia", "quem": "todos", "espera_s": 86400, "resposta": "Itens entregues!",
+    // "diario":  { "ajuda": "itens de graça, uma vez por dia", "quem": "todos", "espera": "24h", "resposta": "Itens entregues!",
     //              "acoes": [ { "acao": "item.dar", "dados": { "item": "PalSphere", "quantidade": 10 } },
     //                         { "acao": "item.dar", "dados": { "item": "Baked_Berries", "quantidade": 20 } } ] },
 

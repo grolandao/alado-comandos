@@ -1,4 +1,4 @@
-alado-comandos 1.0.0, para o servidor dedicado de Palworld 1.1.1 no Linux.
+alado-comandos 1.1.0, para o servidor dedicado de Palworld 1.1.1 no Linux.
 Precisa do alado-ue4ss e do alado-core: https://github.com/grolandao/alado-core
 
 INSTALAR
@@ -12,8 +12,10 @@ SER ADMIN
 
 CRIAR COMANDOS
   Tudo no config.json desta pasta. Os exemplos !discord, !regras e !diario já estão lá: tire o // da frente.
+  A espera entre dois usos é o número colado na unidade: "30s", "10min", "24h", "7d", "1d 12h". Ou "sempre": sem espera.
 
 ATUALIZAR
   Copie a pasta nova por cima, menos o config.json, que é seu.
+  Vindo da 1.0.0: o seu config.json continua valendo. Se ele tem "espera_s", o UE4SS.log mostra como fica no formato novo.
 
 Documentação, exemplos e código: https://github.com/grolandao/alado-comandos

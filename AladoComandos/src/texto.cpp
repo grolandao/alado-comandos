@@ -1,6 +1,8 @@
 #include "texto.hpp"
 
 #include <algorithm>
+#include <set>
+#include <utility>
 
 namespace comandos
 {
@@ -84,5 +86,72 @@ namespace comandos
         if (m < 1440) return n(m / 60, " h") + (m % 60 ? " " + n(m % 60, " min") : "");
         const int64_t h = (m + 59) / 60;
         return n(h / 24, h / 24 == 1 ? " dia" : " dias") + (h % 24 ? " " + n(h % 24, " h") : "");
+    }
+
+    namespace
+    {
+        constexpr std::pair<const char*, int64_t> UNIDADES[] = {{"d", 86400}, {"h", 3600}, {"min", 60}, {"s", 1}};
+
+        // Um número (até 9 algarismos) e as letras coladas nele, a partir de i
+        std::pair<int64_t, std::string> parte(const std::string& s, size_t& i)
+        {
+            int64_t n = 0;
+            for (const size_t a = i; i < s.size() && s[i] >= '0' && s[i] <= '9' && i - a < 9; ++i) n = n * 10 + (s[i] - '0');
+            const size_t b = i;
+            while (i < s.size() && s[i] >= 'a' && s[i] <= 'z') ++i;
+            return {n, s.substr(b, i - b)};
+        }
+    }
+
+    bool ler_tempo(const std::string& s, int64_t& total)
+    {
+        total = 0;
+        if (s == "sempre") return true;
+        size_t i = 0;
+        for (const auto& [unidade, vale] : UNIDADES) // com um espaço só entre elas
+        {
+            size_t f = i;
+            if (i >= s.size() || s[i] < '1' || s[i] > '9') break;
+            const auto [n, u] = parte(s, f);
+            if (u != unidade) continue;
+            total += n * vale;
+            if (f == s.size()) return total <= TEMPO_MAX;
+            if (s[f] != ' ') break;
+            i = f + 1;
+        }
+        return false;
+    }
+
+    std::string tempo_escrito(int64_t total)
+    {
+        std::string r;
+        for (const auto& [u, vale] : UNIDADES)
+            if (const int64_t n = total / vale; n > 0) r += (r.empty() ? "" : " ") + std::to_string(n) + u, total %= vale;
+        return r.empty() ? "sempre" : r;
+    }
+
+    std::string tempo_certo(const std::string& escrito)
+    {
+        static const std::vector<std::pair<int64_t, std::set<std::string>>> NOMES = {
+            {1, {"s", "seg", "segundo", "segundos"}}, {60, {"m", "min", "minuto", "minutos"}}, {3600, {"h", "hora", "horas"}},
+            {86400, {"d", "dia", "dias"}}, {604800, {"semana", "semanas"}}, {2592000, {"mes", "meses"}}};
+        const std::string s = simples(aparar(escrito));
+        if (s == "sempre" || s == "sem espera") return "sempre";
+        std::string junto; // "1 dia e 12 horas" vira "1dia12horas"
+        for (size_t i = 0; i < s.size(); ++i)
+        {
+            if (s.compare(i, 3, " e ") == 0) i += 2;
+            else if (s[i] != ' ') junto += s[i];
+        }
+        if (junto.empty()) return {};
+        int64_t total = 0;
+        for (size_t i = 0; i < junto.size();)
+        {
+            if (junto[i] < '0' || junto[i] > '9') return {};
+            const auto [n, u] = parte(junto, i);
+            const auto q = std::find_if(NOMES.begin(), NOMES.end(), [&, &u = u](const auto& x) { return x.second.count(u) > 0; });
+            if (q == NOMES.end() || (total += n * q->first) > TEMPO_MAX) return {};
+        }
+        return tempo_escrito(total);
     }
 }

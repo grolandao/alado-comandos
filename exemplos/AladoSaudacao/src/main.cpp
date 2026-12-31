@@ -15,7 +15,7 @@ struct Saudacao : alado::Modulo
         });
 
         // !ola <para>
-        chamar("comandos.criar", {{"nome", "ola"}, {"ajuda", "manda um olá a alguém"}, {"quem", "todos"}, {"espera_s", 30},
+        chamar("comandos.criar", {{"nome", "ola"}, {"ajuda", "manda um olá a alguém"}, {"quem", "todos"}, {"espera", "30s"},
                                   {"parametros", {"para:jogador"}}, {"acao", "saudacao.dar"}, {"dados", {{"de", "{eu}"}, {"para", "{para}"}}}});
     }
 };

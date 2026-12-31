@@ -6,7 +6,7 @@ local alado = require("alado")
 alado.ouvir("core.pronto", function()
   alado.chamar("comandos.criar", {
     nome = "dado", ajuda = "sorteia um número", quem = "todos",
-    parametros = { "lados:inteiro=6" }, espera_s = 5,
+    parametros = { "lados:inteiro=6" }, espera = "5s",
   }, function(r) print("[OlaComando] " .. (r.ok and r.dados.uso .. " criado" or r.mensagem) .. "\n") end)
 end)
 
