@@ -127,6 +127,10 @@ sai da tabela `AladoCore/tabelas/itens.json`.
 No `trocar`, cobrar vem **primeiro**: quem não tem a madeira não recebe nada. Se o inventário estiver cheio na segunda ação, a madeira já
 foi; use em trocas pequenas.
 
+O `arena` leva direto às coordenadas e gasta a espera assim que o jogo aceita. Se uma zona do `alado-zonas` não deixar a pessoa entrar ali, ela
+volta e perde a espera. Para um lugar com regras, prefira um ponto do [alado-teleportes](https://github.com/grolandao/alado-teleportes): ele
+pergunta à zona antes de levar e só gasta a espera de quem chegou.
+
 ## Mudar o comando de outro módulo
 
 Uma entrada **sem** `acao`, `acoes`, `resposta` nem `janela` só ajusta um comando que já existe, seja do `alado-comandos` ou de outro módulo:
